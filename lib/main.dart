@@ -2,455 +2,736 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MiCalculadoraApp());
+  runApp(const CalculadoraCientificaApp());
 }
 
-class MiCalculadoraApp extends StatelessWidget {
-  const MiCalculadoraApp({super.key});
+class CalculadoraCientificaApp extends StatelessWidget {
+  const CalculadoraCientificaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Calculadora Científica',
       debugShowCheckedModeBanner: false,
-      title: 'Mi calculadora, Equipo 1.',
       theme: ThemeData(
-        scaffoldBackgroundColor: const Color(0xFF2B2F33),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF1F2327),
-          foregroundColor: Color(0xFFFFFFFF),
-          elevation: 0,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF0E131A),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563EB),
+          brightness: Brightness.dark,
         ),
+        useMaterial3: true,
       ),
-      home: const PantallaCalculadora(),
+      home: const CalculadoraScreen(),
     );
   }
 }
 
-class PantallaCalculadora extends StatefulWidget {
-  const PantallaCalculadora({super.key});
+class CalculadoraScreen extends StatefulWidget {
+  const CalculadoraScreen({super.key});
 
   @override
-  State<PantallaCalculadora> createState() => _PantallaCalculadoraState();
+  State<CalculadoraScreen> createState() => _CalculadoraScreenState();
 }
 
-class _PantallaCalculadoraState extends State<PantallaCalculadora> {
-  String textoPantalla = '0';
-  String textoOperacion = '';
-  bool esResultado = false;
+class _CalculadoraScreenState extends State<CalculadoraScreen> {
+  String _expresion = '';
+  String _resultado = '0';
+  String _ultimoResultado = '';
+  bool _esError = false;
 
-  final List<List<String>> filasBotones = [
-    ['sin', 'cos', 'tan', 'sqrt'],
-    ['(', ')', 'x^y', 'log'],
-    ['pi', 'e', 'C', 'DEL'],
-    ['7', '8', '9', '/'],
-    ['4', '5', '6', '*'],
-    ['1', '2', '3', '-'],
-    ['0', '.', '=', '+'],
-  ];
-
-  void presionarBoton(String valor) {
+  void _agregarToken(String token) {
     setState(() {
-      if (valor == 'C') {
-        textoPantalla = '0';
-        textoOperacion = '';
-        esResultado = false;
+      if (_esError) {
+        _expresion = '';
+        _resultado = '0';
+        _esError = false;
+      }
+      _expresion += token;
+    });
+  }
+
+  void _limpiarTodo() {
+    setState(() {
+      _expresion = '';
+      _resultado = '0';
+      _esError = false;
+    });
+  }
+
+  void _borrarUltimo() {
+    setState(() {
+      if (_esError) {
+        _limpiarTodo();
         return;
       }
-
-      if (valor == 'DEL') {
-        if (textoPantalla == 'Error' || esResultado) {
-          textoPantalla = '0';
-          esResultado = false;
-          return;
-        }
-        const List<String> funciones = ['sin(', 'cos(', 'tan(', 'sqrt(', 'log('];
-        for (final String f in funciones) {
-          if (textoPantalla.endsWith(f)) {
-            textoPantalla =
-                textoPantalla.substring(0, textoPantalla.length - f.length);
-            if (textoPantalla.isEmpty) textoPantalla = '0';
-            return;
-          }
-        }
-        if (textoPantalla.length <= 1) {
-          textoPantalla = '0';
-        } else {
-          textoPantalla = textoPantalla.substring(0, textoPantalla.length - 1);
-        }
-        return;
-      }
-
-      if (valor == '=') {
-        if (textoPantalla == 'Error') return;
-        try {
-          String expresionOriginal = textoPantalla;
-          final int abiertos = '('.allMatches(expresionOriginal).length;
-          final int cerrados = ')'.allMatches(expresionOriginal).length;
-          if (abiertos > cerrados) {
-            expresionOriginal += ')' * (abiertos - cerrados);
-          }
-
-          final double resultado = evaluarExpresion(expresionOriginal);
-          if (resultado.isNaN || resultado.isInfinite) {
-            textoOperacion = '$expresionOriginal =';
-            textoPantalla = 'Error';
-          } else {
-            textoOperacion = '$expresionOriginal =';
-            textoPantalla = quitarCeros(resultado);
-          }
-          esResultado = true;
-        } catch (e) {
-          textoOperacion = '$textoPantalla =';
-          textoPantalla = 'Error';
-          esResultado = true;
-        }
-        return;
-      }
-
-      String textoInsertar = valor;
-      if (valor == 'sin' ||
-          valor == 'cos' ||
-          valor == 'tan' ||
-          valor == 'sqrt' ||
-          valor == 'log') {
-        textoInsertar = '$valor(';
-      } else if (valor == 'x^y') {
-        textoInsertar = '^';
-      }
-
-      final bool esOperador = (textoInsertar == '+' ||
-          textoInsertar == '-' ||
-          textoInsertar == '*' ||
-          textoInsertar == '/' ||
-          textoInsertar == '^');
-
-      if (textoPantalla == 'Error') {
-        textoPantalla = esOperador ? '0$textoInsertar' : textoInsertar;
-        esResultado = false;
-        return;
-      }
-
-      if (esResultado) {
-        if (esOperador) {
-          textoPantalla = '$textoPantalla$textoInsertar';
-        } else {
-          textoPantalla = (textoInsertar == '.') ? '0.' : textoInsertar;
-        }
-        esResultado = false;
-        return;
-      }
-
-      if (textoPantalla == '0') {
-        if (textoInsertar == '.') {
-          textoPantalla = '0.';
-        } else if (esOperador) {
-          textoPantalla = '0$textoInsertar';
-        } else {
-          textoPantalla = textoInsertar;
-        }
-      } else {
-        textoPantalla = '$textoPantalla$textoInsertar';
+      if (_expresion.isNotEmpty) {
+        _expresion = _expresion.substring(0, _expresion.length - 1);
       }
     });
   }
 
-  double evaluarExpresion(String expr) {
-    expr = expr.replaceAll(' ', '');
-
-    expr = expr.replaceAllMapped(
-      RegExp(r'(\d|\)|pi|e)(\(|sin|cos|tan|sqrt|log|pi|e)'),
-          (m) => '${m.group(1)}*${m.group(2)}',
-    );
-
-    expr = expr.replaceAll('pi', '(${math.pi})');
-    expr = expr.replaceAllMapped(
-      RegExp(r'(?<![a-zA-Z])e(?![a-zA-Z])'),
-          (m) => '(${math.e})',
-    );
-
-    while (expr.contains('(')) {
-      final int cierre = expr.indexOf(')');
-      if (cierre == -1) throw Exception('Paréntesis sin cerrar');
-
-      final int apertura = expr.lastIndexOf('(', cierre);
-      if (apertura == -1) throw Exception('Paréntesis inválido');
-
-      final String interior = expr.substring(apertura + 1, cierre);
-      if (interior.isEmpty) throw Exception('Paréntesis vacío');
-
-      final double valorInterior = evaluarOperacionesBasicas(interior);
-
-      final String antes = expr.substring(0, apertura);
-      String funcionEncontrada = '';
-      for (final String f in ['sqrt', 'sin', 'cos', 'tan', 'log']) {
-        if (antes.endsWith(f)) {
-          funcionEncontrada = f;
-          break;
-        }
-      }
-
-      double resultadoBloque = valorInterior;
-      int inicioReemplazo = apertura;
-
-      if (funcionEncontrada.isNotEmpty) {
-        inicioReemplazo = apertura - funcionEncontrada.length;
-        final double radianes = valorInterior * math.pi / 180;
-        if (funcionEncontrada == 'sin') {
-          resultadoBloque = math.sin(radianes);
-        } else if (funcionEncontrada == 'cos') {
-          resultadoBloque = math.cos(radianes);
-        } else if (funcionEncontrada == 'tan') {
-          if (valorInterior % 180 == 90 || math.cos(radianes).abs() < 1e-12) {
-            return double.nan;
-          }
-          resultadoBloque = math.tan(radianes);
-        } else if (funcionEncontrada == 'sqrt') {
-          if (valorInterior < 0) return double.nan;
-          resultadoBloque = math.sqrt(valorInterior);
-        } else if (funcionEncontrada == 'log') {
-          if (valorInterior <= 0) return double.nan;
-          resultadoBloque = math.log(valorInterior) / math.ln10;
-        }
-      }
-
-      expr = expr.substring(0, inicioReemplazo) +
-          resultadoBloque.toString() +
-          expr.substring(cierre + 1);
+  void _insertarAns() {
+    if (_ultimoResultado.isNotEmpty) {
+      _agregarToken(_ultimoResultado);
     }
-
-    if (expr.contains(')')) throw Exception('Paréntesis de cierre extra');
-
-    return evaluarOperacionesBasicas(expr);
   }
 
-  double evaluarOperacionesBasicas(String expr) {
-    final List<String> tokens = [];
-    String numeroActual = '';
-
-    for (int i = 0; i < expr.length; i++) {
-      final String c = expr[i];
-      final bool esSignoNegativo = (c == '-') &&
-          (i == 0 ||
-              expr[i - 1] == '+' ||
-              expr[i - 1] == '-' ||
-              expr[i - 1] == '*' ||
-              expr[i - 1] == '/' ||
-              expr[i - 1] == '^');
-
-      final bool esDigito = c.codeUnitAt(0) >= 48 && c.codeUnitAt(0) <= 57;
-
-      if (esDigito || c == '.' || esSignoNegativo) {
-        if (c == '.' && numeroActual.contains('.')) {
-          throw Exception('Punto decimal duplicado');
-        }
-        numeroActual += c;
-      } else if (c == '+' || c == '-' || c == '*' || c == '/' || c == '^') {
-        if (numeroActual.isEmpty || numeroActual == '-' || numeroActual == '.') {
-          throw Exception('Operador inválido');
-        }
-        tokens.add(numeroActual);
-        tokens.add(c);
-        numeroActual = '';
-      } else {
-        throw Exception('Carácter no válido');
-      }
+  void _evaluar() {
+    if (_expresion.trim().isEmpty) return;
+    try {
+      final valor = EvaluadorMatematico.evaluar(_expresion);
+      final formateado = _formatearNumero(valor);
+      setState(() {
+        _resultado = formateado;
+        _ultimoResultado = formateado;
+        _esError = false;
+      });
+    } catch (_) {
+      setState(() {
+        _resultado = 'Error';
+        _esError = true;
+      });
     }
-
-    if (numeroActual.isNotEmpty) {
-      if (numeroActual == '-' || numeroActual == '.') {
-        throw Exception('Número incompleto');
-      }
-      tokens.add(numeroActual);
-    }
-    if (tokens.isEmpty) return 0;
-
-    for (int i = 1; i < tokens.length - 1; i += 2) {
-      if (tokens[i] == '^') {
-        final double a = double.parse(tokens[i - 1]);
-        final double b = double.parse(tokens[i + 1]);
-        final double res = math.pow(a, b).toDouble();
-        tokens.replaceRange(i - 1, i + 2, [res.toString()]);
-        i -= 2;
-      }
-    }
-
-    for (int i = 1; i < tokens.length - 1; i += 2) {
-      if (tokens[i] == '*' || tokens[i] == '/') {
-        final double a = double.parse(tokens[i - 1]);
-        final double b = double.parse(tokens[i + 1]);
-        if (tokens[i] == '/' && b == 0) return double.nan;
-        final double res = (tokens[i] == '*') ? (a * b) : (a / b);
-        tokens.replaceRange(i - 1, i + 2, [res.toString()]);
-        i -= 2;
-      }
-    }
-
-    double total = double.parse(tokens[0]);
-    for (int i = 1; i < tokens.length - 1; i += 2) {
-      final String op = tokens[i];
-      final double b = double.parse(tokens[i + 1]);
-      if (op == '+') total += b;
-      if (op == '-') total -= b;
-    }
-
-    return total;
   }
 
-  String quitarCeros(double numero) {
-    if (numero.abs() < 1e-12) {
-      return '0';
+  String _formatearNumero(double valor) {
+    if (valor.isNaN || valor.isInfinite) {
+      throw const FormatException('Resultado no válido');
     }
-    if (numero % 1 == 0 && numero.abs() < 1e15) {
-      return numero.toInt().toString();
+    if ((valor - valor.roundToDouble()).abs() < 1e-11 &&
+        valor.abs() < 1e15) {
+      return valor.round().toString();
     }
-    String texto = numero.toStringAsFixed(6);
-    while (texto.endsWith('0')) {
-      texto = texto.substring(0, texto.length - 1);
-    }
-    if (texto.endsWith('.')) {
-      texto = texto.substring(0, texto.length - 1);
-    }
-    return texto;
-  }
-
-  Color colorDeBoton(String valor) {
-    if (valor == '=') {
-      return const Color(0xFF4A5D23);
-    }
-    if (valor == 'C' ||
-        valor == 'DEL' ||
-        valor == '/' ||
-        valor == '*' ||
-        valor == '-' ||
-        valor == '+' ||
-        valor == 'x^y') {
-      return const Color(0xFF556B2F);
-    }
-    if (valor == 'sin' ||
-        valor == 'cos' ||
-        valor == 'tan' ||
-        valor == 'sqrt' ||
-        valor == 'log' ||
-        valor == 'pi' ||
-        valor == 'e' ||
-        valor == '(' ||
-        valor == ')') {
-      return const Color(0xFF5F7734);
-    }
-    return const Color(0xFF6B8E23);
-  }
-
-  double tamanoLetraBoton(String valor) {
-    if (valor == 'DEL') return 17;
-    if (valor.length >= 3) return 18;
-    return 22;
+    final texto = valor.toStringAsPrecision(10);
+    return double.parse(texto).toString();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mi calculadora, Equipo 1.'),
-        centerTitle: true,
-      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Column(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.all(10),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1F2327),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF4A4F55), width: 1.2),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomRight,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            textoOperacion,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              color: Color(0xFFD0D5DD),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            textoPantalla,
-                            style: const TextStyle(
-                              fontSize: 44,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFFFFFFF),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 6,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                    child: Column(
-                      children: filasBotones.map((fila) {
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              children: fila.map((etiqueta) {
-                                return Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: SizedBox(
-                                      height: double.infinity,
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: colorDeBoton(etiqueta),
-                                          foregroundColor: const Color(0xFFFFFFFF),
-                                          elevation: 0,
-                                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                        ),
-                                        onPressed: () => presionarBoton(etiqueta),
-                                        child: Text(
-                                          etiqueta,
-                                          softWrap: false,
-                                          overflow: TextOverflow.fade,
-                                          style: TextStyle(
-                                            fontSize: tamanoLetraBoton(etiqueta),
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  _buildPantalla(),
+                  const SizedBox(height: 12),
+                  _buildFilaCientificaSuperior(),
+                  const SizedBox(height: 8),
+                  _buildFilaCientificaSecundaria(),
+                  const SizedBox(height: 12),
+                  Expanded(child: _buildTecladoErgonomico()),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildPantalla() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161E29),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF283548)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            child: Text(
+              _expresion.isEmpty ? ' ' : _expresion,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 18,
+                color: Color(0xFF94A3B8),
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            child: Text(
+              _resultado,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 38,
+                fontWeight: FontWeight.bold,
+                color: _esError
+                    ? const Color(0xFFF87171)
+                    : const Color(0xFFF8FAFC),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilaCientificaSuperior() {
+    const funciones = ['sin(', 'cos(', 'tan(', '√('];
+    return Row(
+      children: funciones.map((fn) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildBoton(
+              etiqueta: fn.replaceAll('(', ''),
+              onPressed: () => _agregarToken(fn),
+              fondo: const Color(0xFF1A2636),
+              textoColor: const Color(0xFF93C5FD),
+              alto: 42,
+              tamanoFuente: 14,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildFilaCientificaSecundaria() {
+    return Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildBoton(
+              etiqueta: 'log',
+              onPressed: () => _agregarToken('log('),
+              fondo: const Color(0xFF1A2636),
+              textoColor: const Color(0xFF93C5FD),
+              alto: 42,
+              tamanoFuente: 14,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildBoton(
+              etiqueta: 'ln',
+              onPressed: () => _agregarToken('ln('),
+              fondo: const Color(0xFF1A2636),
+              textoColor: const Color(0xFF93C5FD),
+              alto: 42,
+              tamanoFuente: 14,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildBoton(
+              etiqueta: 'π',
+              onPressed: () => _agregarToken('π'),
+              fondo: const Color(0xFF1A2636),
+              textoColor: const Color(0xFF67E8F9),
+              alto: 42,
+              tamanoFuente: 15,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _buildBoton(
+              etiqueta: 'e',
+              onPressed: () => _agregarToken('e'),
+              fondo: const Color(0xFF1A2636),
+              textoColor: const Color(0xFF67E8F9),
+              alto: 42,
+              tamanoFuente: 15,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTecladoErgonomico() {
+    final filas = [
+      [
+        _TeclaConfig(
+          etiqueta: 'C',
+          fondo: const Color(0xFF7F1D1D),
+          borde: const Color(0xFFEF4444),
+          textoColor: const Color(0xFFFEE2E2),
+          onTap: _limpiarTodo,
+        ),
+        _TeclaConfig(
+          etiqueta: 'DEL',
+          fondo: const Color(0xFF78350F),
+          borde: const Color(0xFFF59E0B),
+          textoColor: const Color(0xFFFEF3C7),
+          onTap: _borrarUltimo,
+        ),
+        _TeclaConfig(
+          etiqueta: '(',
+          fondo: const Color(0xFF1E293B),
+          textoColor: const Color(0xFFCBD5E1),
+          onTap: () => _agregarToken('('),
+        ),
+        _TeclaConfig(
+          etiqueta: ')',
+          fondo: const Color(0xFF1E293B),
+          textoColor: const Color(0xFFCBD5E1),
+          onTap: () => _agregarToken(')'),
+        ),
+      ],
+      [
+        _TeclaConfig(
+          etiqueta: '7',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('7'),
+        ),
+        _TeclaConfig(
+          etiqueta: '8',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('8'),
+        ),
+        _TeclaConfig(
+          etiqueta: '9',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('9'),
+        ),
+        _TeclaConfig(
+          etiqueta: '÷',
+          fondo: const Color(0xFF1E3A5F),
+          textoColor: const Color(0xFF7DD3FC),
+          onTap: () => _agregarToken('÷'),
+        ),
+      ],
+      [
+        _TeclaConfig(
+          etiqueta: '4',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('4'),
+        ),
+        _TeclaConfig(
+          etiqueta: '5',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('5'),
+        ),
+        _TeclaConfig(
+          etiqueta: '6',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('6'),
+        ),
+        _TeclaConfig(
+          etiqueta: '×',
+          fondo: const Color(0xFF1E3A5F),
+          textoColor: const Color(0xFF7DD3FC),
+          onTap: () => _agregarToken('×'),
+        ),
+      ],
+      [
+        _TeclaConfig(
+          etiqueta: '1',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('1'),
+        ),
+        _TeclaConfig(
+          etiqueta: '2',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('2'),
+        ),
+        _TeclaConfig(
+          etiqueta: '3',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('3'),
+        ),
+        _TeclaConfig(
+          etiqueta: '-',
+          fondo: const Color(0xFF1E3A5F),
+          textoColor: const Color(0xFF7DD3FC),
+          onTap: () => _agregarToken('-'),
+        ),
+      ],
+      [
+        _TeclaConfig(
+          etiqueta: 'ANS',
+          fondo: const Color(0xFF1E293B),
+          textoColor: const Color(0xFFA5F3FC),
+          tamanoFuente: 15,
+          onTap: _insertarAns,
+        ),
+        _TeclaConfig(
+          etiqueta: '0',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('0'),
+        ),
+        _TeclaConfig(
+          etiqueta: '.',
+          fondo: const Color(0xFF222D3D),
+          textoColor: Colors.white,
+          onTap: () => _agregarToken('.'),
+        ),
+        _TeclaConfig(
+          etiqueta: '+',
+          fondo: const Color(0xFF1E3A5F),
+          textoColor: const Color(0xFF7DD3FC),
+          onTap: () => _agregarToken('+'),
+        ),
+      ],
+    ];
+
+    return Column(
+      children: [
+        ...filas.map((fila) {
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: fila.map((tecla) {
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _buildBoton(
+                        etiqueta: tecla.etiqueta,
+                        onPressed: tecla.onTap,
+                        fondo: tecla.fondo,
+                        borde: tecla.borde,
+                        textoColor: tecla.textoColor,
+                        tamanoFuente: tecla.tamanoFuente,
+                        expandido: true,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          );
+        }),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _buildBoton(
+                  etiqueta: '^',
+                  onPressed: () => _agregarToken('^'),
+                  fondo: const Color(0xFF1E3A5F),
+                  textoColor: const Color(0xFF7DD3FC),
+                  alto: 54,
+                  tamanoFuente: 20,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _buildBoton(
+                  etiqueta: '=',
+                  onPressed: _evaluar,
+                  fondo: const Color(0xFF059669),
+                  borde: const Color(0xFF34D399),
+                  textoColor: Colors.white,
+                  alto: 54,
+                  tamanoFuente: 24,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBoton({
+    required String etiqueta,
+    required VoidCallback onPressed,
+    required Color fondo,
+    required Color textoColor,
+    Color? borde,
+    double? alto,
+    double tamanoFuente = 20,
+    bool expandido = false,
+  }) {
+    final child = Center(
+      child: Text(
+        etiqueta,
+        style: TextStyle(
+          fontSize: tamanoFuente,
+          fontWeight: FontWeight.w600,
+          color: textoColor,
+        ),
+      ),
+    );
+
+    return SizedBox(
+      height: expandido ? null : alto,
+      width: double.infinity,
+      child: Material(
+        color: fondo,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: borde ?? Colors.white.withValues(alpha: 0.08),
+            width: borde != null ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onPressed,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _TeclaConfig {
+  final String etiqueta;
+  final Color fondo;
+  final Color textoColor;
+  final Color? borde;
+  final double tamanoFuente;
+  final VoidCallback onTap;
+
+  const _TeclaConfig({
+    required this.etiqueta,
+    required this.fondo,
+    required this.textoColor,
+    required this.onTap,
+    this.borde,
+    this.tamanoFuente = 20,
+  });
+}
+
+class EvaluadorMatematico {
+  static double evaluar(String expresion) {
+    final normalizada = _normalizar(expresion);
+    final tokens = _tokenizar(normalizada);
+    if (tokens.isEmpty) {
+      throw const FormatException('Expresión vacía');
+    }
+    final parser = _Parser(tokens);
+    final resultado = parser.parseExpresion();
+    if (!parser.esFin()) {
+      throw const FormatException('Token inesperado');
+    }
+    return resultado;
+  }
+
+  static String _normalizar(String input) {
+    return input
+        .replaceAll('×', '*')
+        .replaceAll('÷', '/')
+        .replaceAll('√', 'sqrt')
+        .replaceAll('π', '(${math.pi})')
+        .replaceAll(' ', '');
+  }
+
+  static List<String> _tokenizar(String expr) {
+    final tokens = <String>[];
+    final buffer = StringBuffer();
+
+    for (var i = 0; i < expr.length; i++) {
+      final ch = expr[i];
+      if (_esDigitoOPunto(ch)) {
+        buffer.write(ch);
+      } else if (_esLetra(ch)) {
+        if (buffer.isNotEmpty && _esNumero(buffer.toString())) {
+          tokens.add(buffer.toString());
+          tokens.add('*');
+          buffer.clear();
+        }
+        buffer.write(ch);
+      } else {
+        if (buffer.isNotEmpty) {
+          tokens.add(buffer.toString());
+          buffer.clear();
+        }
+        if (ch == '(' &&
+            tokens.isNotEmpty &&
+            (_esNumero(tokens.last) ||
+                tokens.last == ')' ||
+                tokens.last == 'e')) {
+          tokens.add('*');
+        }
+        if (tokens.isNotEmpty &&
+            tokens.last == ')' &&
+            (_esDigitoOPunto(ch) || _esLetra(ch) || ch == '(')) {
+          tokens.add('*');
+        }
+        tokens.add(ch);
+      }
+    }
+
+    if (buffer.isNotEmpty) {
+      tokens.add(buffer.toString());
+    }
+    return tokens;
+  }
+
+  static bool _esDigitoOPunto(String ch) {
+    return ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57 || ch == '.';
+  }
+
+  static bool _esLetra(String ch) {
+    final code = ch.codeUnitAt(0);
+    return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+  }
+
+  static bool _esNumero(String s) {
+    return double.tryParse(s) != null;
+  }
+}
+
+class _Parser {
+  final List<String> _tokens;
+  int _pos = 0;
+
+  _Parser(this._tokens);
+
+  bool esFin() => _pos >= _tokens.length;
+
+  String? get _actual => esFin() ? null : _tokens[_pos];
+
+  bool _consumir(String esperado) {
+    if (_actual == esperado) {
+      _pos++;
+      return true;
+    }
+    return false;
+  }
+
+  double parseExpresion() {
+    var valor = _parseTermino();
+    while (_actual == '+' || _actual == '-') {
+      final op = _actual!;
+      _pos++;
+      final derecho = _parseTermino();
+      valor = op == '+' ? valor + derecho : valor - derecho;
+    }
+    return valor;
+  }
+
+  double _parseTermino() {
+    var valor = _parsePotencia();
+    while (_actual == '*' || _actual == '/') {
+      final op = _actual!;
+      _pos++;
+      final derecho = _parsePotencia();
+      if (op == '/' && derecho == 0) {
+        throw const FormatException('División entre cero');
+      }
+      valor = op == '*' ? valor * derecho : valor / derecho;
+    }
+    return valor;
+  }
+
+  double _parsePotencia() {
+    var base = _parseUnario();
+    if (_consumir('^')) {
+      final exponente = _parsePotencia();
+      base = math.pow(base, exponente).toDouble();
+    }
+    return base;
+  }
+
+  double _parseUnario() {
+    if (_consumir('+')) {
+      return _parseUnario();
+    }
+    if (_consumir('-')) {
+      return -_parseUnario();
+    }
+    return _parsePrimario();
+  }
+
+  double _parsePrimario() {
+    final token = _actual;
+    if (token == null) {
+      throw const FormatException('Fin inesperado');
+    }
+
+    if (_consumir('(')) {
+      final valor = parseExpresion();
+      if (!_consumir(')')) {
+        throw const FormatException('Falta paréntesis de cierre');
+      }
+      return valor;
+    }
+
+    if (token == 'e') {
+      _pos++;
+      return math.e;
+    }
+
+    if (_esFuncion(token)) {
+      _pos++;
+      if (!_consumir('(')) {
+        throw const FormatException('Se esperaba "(" tras función');
+      }
+      final argumento = parseExpresion();
+      if (!_consumir(')')) {
+        throw const FormatException('Falta ")" en función');
+      }
+      return _aplicarFuncion(token, argumento);
+    }
+
+    final numero = double.tryParse(token);
+    if (numero != null) {
+      _pos++;
+      return numero;
+    }
+
+    throw FormatException('Token inválido: $token');
+  }
+
+  bool _esFuncion(String token) {
+    return token == 'sin' ||
+        token == 'cos' ||
+        token == 'tan' ||
+        token == 'sqrt' ||
+        token == 'log' ||
+        token == 'ln';
+  }
+
+  double _aplicarFuncion(String fn, double x) {
+    switch (fn) {
+      case 'sin':
+        return math.sin(x);
+      case 'cos':
+        return math.cos(x);
+      case 'tan':
+        return math.tan(x);
+      case 'sqrt':
+        if (x < 0) throw const FormatException('Raíz negativa');
+        return math.sqrt(x);
+      case 'log':
+        if (x <= 0) throw const FormatException('Logaritmo no definido');
+        return math.log(x) / math.ln10;
+      case 'ln':
+        if (x <= 0) throw const FormatException('Logaritmo natural no definido');
+        return math.log(x);
+      default:
+        throw FormatException('Función desconocida: $fn');
+    }
   }
 }

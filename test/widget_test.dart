@@ -2,10 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:calculadora_equipo1/main.dart';
 
 void main() {
-  testWidgets('La calculadora muestra el título y el cero inicial',
+  testWidgets('Renderiza la calculadora y evalúa una operación básica',
           (WidgetTester tester) async {
-        await tester.pumpWidget(const MiCalculadoraApp());
-        expect(find.text('Mi calculadora, Equipo 1.'), findsOneWidget);
-        expect(find.text('0'), findsWidgets);
+        await tester.pumpWidget(const CalculadoraCientificaApp());
+
+        await tester.tap(find.text('7'));
+        await tester.tap(find.text('+'));
+        await tester.tap(find.text('3'));
+        await tester.tap(find.text('='));
+        await tester.pump();
+
+        expect(find.text('10'), findsOneWidget);
       });
 }
