@@ -18,7 +18,7 @@ Evalúa expresiones aritméticas respetando precedencia de operadores, agrupacio
 
 - Flutter SDK (canal `stable`) y Dart SDK instalados en el equipo.
 - Navegador web (como Google Chrome o Microsoft Edge) para ejecutar la versión web.
-- Git configurado para sincronizar cambios con GitHub.
+- Git configurado para sincronizar   cambios con GitHub.
 ## Referencias (APA 7.ª ed.)
 
 * Charnay, R., y Camous, F. (2012). *Aprender a resolver problemas*. Noveduc.
