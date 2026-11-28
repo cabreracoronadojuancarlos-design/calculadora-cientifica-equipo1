@@ -52,7 +52,7 @@ Para las pruebas: `flutter test`
 - Documentación de Flutter: https://docs.flutter.dev
 - Documentación de Dart: https://dart.dev/docs
 - GitHub Actions y GitHub Pages: https://docs.github.com/en/actions
-- 
+
 ## Licencia
 
 MIT. Puedes usar, modificar y compartir el código libremente; ver el archivo `LICENSE`.
