@@ -1,6 +1,6 @@
 # Calculadora científica (Flutter)
 
-Calculadora científica hecha en Flutter para la materia de **[TOPICOS AVANZADOS DE PROGRAMACION]**. Corre en el navegador y se publica sola en GitHub Pages cada vez que hacemos push a `main`.
+Calculadora científica hecha en Flutter para la materia de **TOPICOS AVANZADOS DE PROGRAMACION**. Corre en el navegador y se publica sola en GitHub Pages cada vez que hacemos push a `main`.
 
 Demo: https://cabreracoronadojuancarlos-design.github.io/calculadora-cientifica-equipo1/
 
@@ -53,6 +53,10 @@ Para las pruebas: `flutter test`
 - Documentación de Dart: https://dart.dev/docs
 - GitHub Actions y GitHub Pages: https://docs.github.com/en/actions
 - 
-- ## Licencia
+## Licencia
 
 MIT. Puedes usar, modificar y compartir el código libremente; ver el archivo `LICENSE`.
+
+## Descargar
+
+APK para Android en la sección [Releases](https://github.com/cabreracoronadojuancarlos-design/calculadora-cientifica-equipo1/releases).
