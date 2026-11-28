@@ -1,32 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// OJO: cambia "calculadora_cientifica" por el nombre que tengas en pubspec.yaml
 import 'package:calculadora_equipo1/main.dart';
 
+Future<void> teclear(WidgetTester tester, List<String> teclas) async {
+  for (final t in teclas) {
+    await tester.tap(find.widgetWithText(InkWell, t));
+    await tester.pump();
+  }
+}
+
+String pantalla(WidgetTester tester) {
+  return tester.widget<Text>(find.byKey(const Key('resultado_display'))).data!;
+}
+
 void main() {
-      testWidgets('Renderiza la app, evalúa una operación y limpia con C',
-              (WidgetTester tester) async {
-                await tester.pumpWidget(const CalculadoraCientificaApp());
+  testWidgets('arranca en 0', (tester) async {
+    await tester.pumpWidget(const CalculadoraCientificaApp());
+    expect(pantalla(tester), '0');
+  });
 
-                final pantallaResultado = find.byKey(const Key('resultado_display'));
-                expect(pantallaResultado, findsOneWidget);
+  testWidgets('2+3×4 da 14', (tester) async {
+    await tester.pumpWidget(const CalculadoraCientificaApp());
+    await teclear(tester, ['2', '+', '3', '×', '4', '=']);
+    expect(pantalla(tester), '14');
+  });
 
-                await tester.tap(find.text('7'));
-                await tester.tap(find.text('+'));
-                await tester.tap(find.text('3'));
-                await tester.tap(find.text('='));
-                await tester.pump();
+  testWidgets('1÷0 muestra Error', (tester) async {
+    await tester.pumpWidget(const CalculadoraCientificaApp());
+    await teclear(tester, ['1', '÷', '0', '=']);
+    expect(pantalla(tester), 'Error');
+  });
 
-                expect(
-                      tester.widget<Text>(pantallaResultado).data,
-                      '10',
-                );
+  testWidgets('seguir operando con el resultado', (tester) async {
+    await tester.pumpWidget(const CalculadoraCientificaApp());
+    await teclear(tester, ['5', '+', '5', '=', '×', '3', '=']);
+    expect(pantalla(tester), '30');
+  });
 
-                await tester.tap(find.text('C'));
-                await tester.pump();
-
-                expect(
-                      tester.widget<Text>(pantallaResultado).data,
-                      '0',
-                );
-          });
+  testWidgets('sin(30) en grados da 0.5', (tester) async {
+    await tester.pumpWidget(const CalculadoraCientificaApp());
+    await teclear(tester, ['RAD', 'sin', '3', '0', ')', '=']);
+    expect(pantalla(tester), '0.5');
+  });
 }

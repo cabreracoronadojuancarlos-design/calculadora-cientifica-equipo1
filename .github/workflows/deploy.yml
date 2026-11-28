@@ -1,9 +1,10 @@
-name: Despliegue Flutter Web en GitHub Pages
+name: Deploy
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,37 +12,41 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.7
           channel: stable
-
-      - name: Instalar dependencias y correr pruebas
-        run: |
-          flutter pub get
-          flutter test
-
-      - name: Compilar version Web
-        run: flutter build web --release --base-href "/calculadora-cientifica-equipo1/"
-
-      - name: Subir artefacto de GitHub Pages
-        uses: actions/upload-pages-artifact@v4
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release --base-href "/calculadora-cientifica-equipo1/"
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: build/web
-
-      - name: Publicar en GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
